@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Program Ops Tracker</title>
+<style>
+:root{
+  --ink:#16161a; --ink2:#4a4a52; --ink3:#8a8a94; --paper:#fbfaf8; --paper2:#f2efe9;
+  --rule:#e4dfd6; --accent:#966d1c; --ok:#2f7a4f; --warn:#b8791b; --bad:#b3382f;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f0ec;--ink2:#b9b6b0;--ink3:#8b8880;--paper:#131316;--paper2:#1c1c20;--rule:#2c2c32;--accent:#d8ab5c;--ok:#5cbf87;--warn:#d8a44a;--bad:#e0796d;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--rule)}
+.hwrap{max-width:1280px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:18px;height:56px;flex-wrap:wrap}
+.brand{font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.brand span{color:var(--ink3);font-weight:400;font-size:13px;margin-left:8px}
+select.programme{background:var(--paper2);border:1px solid var(--rule);border-radius:8px;padding:6px 10px;font-size:13.5px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--ink2);font-size:13.5px}
+nav button:hover{background:var(--paper2);color:var(--ink)}
+nav button.on{background:var(--ink);color:var(--paper)}
+main{max-width:1280px;margin:0 auto;padding:26px 22px 80px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.015em}
+.sub{color:var(--ink3);font-size:13.5px;margin:0 0 22px}
+.card{background:var(--paper2);border:1px solid var(--rule);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:14px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);font-weight:600}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.g2{grid-template-columns:1.4fr 1fr}
+@media(max-width:860px){.g2{grid-template-columns:1fr}}
+.stat .n{font-size:30px;font-weight:600;letter-spacing:-.02em;display:block;line-height:1.15}
+.stat .l{font-size:12.5px;color:var(--ink3)}
+.bar{height:7px;border-radius:99px;background:var(--rule);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);font-weight:600;padding:0 10px 8px;border-bottom:1px solid var(--rule)}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;letter-spacing:.01em}
+.p-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.p-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.p-bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.p-mute{background:var(--rule);color:var(--ink2)}
+a.who{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--rule)}
+del{opacity:.5}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.addrow input,.addrow select{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:7px 10px;font-size:13.5px;min-width:120px}
+.addrow input.grow{flex:1;min-width:180px}
+button.primary{background:var(--ink);color:var(--paper);border:0;border-radius:8px;padding:8px 15px;cursor:pointer;font-size:13.5px;font-weight:500}
+button.primary:hover{background:var(--accent);color:#fff}
+button.ghost{background:none;border:1px solid var(--rule);border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--ink3);font-size:12.5px}
+button.ghost:hover{border-color:var(--bad);color:var(--bad)}
+.row-actions{display:flex;gap:6px;justify-content:flex-end}
+.status{background:var(--paper2);border:1px solid var(--rule);border-radius:10px;padding:15px 17px;font-size:14px;color:var(--ink2);white-space:pre-wrap}
+.status b{color:var(--ink)}
+.warnbox{border-left:3px solid var(--warn);padding-left:12px;margin-top:12px;font-size:13.5px;color:var(--ink2)}
+.empty{color:var(--ink3);font-style:italic;padding:18px 4px}
+.checksum{display:inline-flex;align-items:center;gap:6px}
+input[type=checkbox]{accent-color:var(--ok);width:15px;height:15px}
+.muted{color:var(--ink3)}
+.tiny{font-size:12px}
+footer{border-top:1px solid var(--rule);padding:20px 22px;color:var(--ink3);font-size:12.5px}
+footer .hwrap{padding:0;height:auto;display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="brand">Program Ops Tracker <span>cohorts · residencies · events</span></div>
+    <select id="progSel" class="programme" title="Active programme"></select>
+    <nav>
+      <button data-v="dash" class="on">Dashboard</button>
+      <button data-v="people">Participants</button>
+      <button data-v="sessions">Sessions</button>
+      <button data-v="vendors">Vendors</button>
+      <button data-v="check">Checklist</button>
+      <button data-v="data">Data</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer><div class="hwrap">
+  Program Ops Tracker — open source, MIT licence. Everything stays in your browser; nothing is sent anywhere.
+  &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/lg-williams/">Lauren Williams</a>
+</div></footer>
+
+<script>
+"use strict";
+const KEY = "programops.v1";
+
+/* ------------------------------------------------------------------ state */
+const uid = () => Math.random().toString(36).slice(2, 9);
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); };
+
+function seed() {
+  const p = { id: uid(), name: "Applied AI Residency — Cohort 3", type: "Residency", start: addDays(21), end: addDays(56), seats: 24,
+    modules: ["Foundations", "Agent design", "Evaluation", "Deployment", "Capstone"] };
+  const p2 = { id: uid(), name: "Field Workshop — Automotive", type: "Event", start: addDays(40), end: addDays(41), seats: 60, modules: ["Briefing", "Workshop"] };
+  const prog = [p, p2];
+  const people = [
+    ["Amara Osei","Northwind Robotics","Engineer","confirmed",3],["Ben Halloran","Volt Mobility","CTO","confirmed",4],
+    ["Chidi Nwosu","Helio Grid","Data Lead","confirmed",2],["Dana Petrova","Kestrel Semi","PM","confirmed",4],
+    ["Eli Brandt","Arcline","Founder","waitlist",1],["Farah Nasser","Orbit Cells","Researcher","confirmed",3],
+    ["Gus Lindqvist","Tessera Optics","Systems","invited",0],["Hana Ito","Mira Energy","Eng Manager","confirmed",2],
+    ["Iris Vogel","Sable Dynamics","Analyst","confirmed",5],["Jonah Reyes","Corvid AI","Founder","confirmed",3]
+  ].map(([name,org,role,seat,done]) => ({ id:uid(), programmeId:p.id, name, org, role, seat, modulesDone:done, logistics:"", notes:"" }));
+  const sessions = [
+    { id:uid(), programmeId:p.id, date:addDays(21), title:"Opening: what agents are actually good for", format:"Keynote", speakers:["Prof. R. Adeyemi"], capacity:24,
+      checklist:[{id:uid(),label:"Venue confirmed",done:true,owner:"Ops",due:addDays(10)},{id:uid(),label:"Slides received",done:true,owner:"Speakers",due:addDays(14)},
+                 {id:uid(),label:"AV test",done:false,owner:"AV vendor",due:addDays(19)},{id:uid(),label:"Pre-read sent",done:true,owner:"Ops",due:addDays(18)},
+                 {id:uid(),label:"Recording consent",done:false,owner:"Legal",due:addDays(17)},{id:uid(),label:"Accessibility check",done:false,owner:"Ops",due:addDays(17)}] },
+    { id:uid(), programmeId:p.id, date:addDays(28), title:"Evaluation workshop", format:"Workshop", speakers:["D. Okonkwo"], capacity:24,
+      checklist:[{id:uid(),label:"Venue confirmed",done:true,owner:"Ops",due:addDays(20)},{id:uid(),label:"Slides received",done:false,owner:"Speakers",due:addDays(24)},
+                 {id:uid(),label:"Datasets staged",done:false,owner:"Eng",due:addDays(26)},{id:uid(),label:"Pre-read sent",done:false,owner:"Ops",due:addDays(25)}] },
+    { id:uid(), programmeId:p.id, date:addDays(49), title:"Capstone showcase", format:"Demo day", speakers:[], capacity:24,
+      checklist:[{id:uid(),label:"Venue confirmed",done:false,owner:"Ops",due:addDays(40)},{id:uid(),label:"Demo slots allocated",done:false,owner:"Ops",due:addDays(42)},
+                 {id:uid(),label:"Judges confirmed",done:false,owner:"Programme lead",due:addDays(38)},{id:uid(),label:"Prizes sourced",done:false,owner:"Partnerships",due:addDays(44)}] },
+    { id:uid(), programmeId:p2.id, date:addDays(40), title:"Field Workshop — Automotive", format:"Half-day", speakers:["S. Mbeki"], capacity:60,
+      checklist:[{id:uid(),label:"Venue confirmed",done:true,owner:"Ops",due:addDays(28)},{id:uid(),label:"Catering confirmed",done:false,owner:"Ops",due:addDays(33)},
+                 {id:uid(),label:"Parking/transport plan",done:false,owner:"Ops",due:addDays(35)}] }
+  ];
+  const vendors = [
+    { id:uid(), programmeId:p.id, name:"Bayview AV", deliverable:"AV technician + room kit", owner:"Ops", due:addDays(12), status:"delivered", amount:2400 },
+    { id:uid(), programmeId:p.id, name:"Lumen Catering", deliverable:"Catering ×5 days", owner:"Ops", due:addDays(15), status:"pending", amount:3800 },
+    { id:uid(), programmeId:p.id, name:"Ridge Coaching", deliverable:"Capstone coaching ×24", owner:"Programme lead", due:addDays(46), status:"pending", amount:9600 },
+    { id:uid(), programmeId:p.id, name:"Stellar Print", deliverable:"Cohort handbook + swag", owner:"Ops", due:addDays(8), status:"invoiced", amount:1200 },
+    { id:uid(), programmeId:p2.id, name:"Metro Logistics", deliverable:"Coach + shuttle", owner:"Ops", due:addDays(30), status:"pending", amount:1800 }
+  ];
+  const checklist = [
+    { id:uid(), programmeId:p.id, label:"Finalise cohort roster and seat allocations", owner:"Programme lead", due:addDays(5), done:false },
+    { id:uid(), programmeId:p.id, label:"Collect travel details and dietary requirements", owner:"Ops", due:addDays(12), done:true },
+    { id:uid(), programmeId:p.id, label:"Send welcome pack with pre-read and agenda", owner:"Ops", due:addDays(14), done:false },
+    { id:uid(), programmeId:p.id, label:"Confirm 1:1 mentor pairings", owner:"Programme lead", due:addDays(16), done:false },
+    { id:uid(), programmeId:p.id, label:"Open applications for Cohort 4", owner:"Programme lead", due:addDays(30), done:false },
+    { id:uid(), programmeId:p.id, label:"Reconcile Cohort 2 vendor invoices", owner:"Ops", due:addDays(-4), done:false },
+    { id:uid(), programmeId:p2.id, label:"Confirm attendee list with partner sales team", owner:"Partnerships", due:addDays(22), done:false },
+    { id:uid(), programmeId:p2.id, label:"Book external speaker travel", owner:"Ops", due:addDays(25), done:false }
+  ];
+  return { programmes:prog, participants:people, sessions, vendors, checklist, active: p.id, view:"dash" };
+}
+
+let S = load() || seed();
+function load(){ try{ const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+const P = () => S.programmes.find(p => p.id === S.active) || S.programmes[0];
+const inProg = (arr) => arr.filter(x => x.programmeId === S.active);
+
+/* -------------------------------------------------------------- computed */
+function readiness(){
+  const sess = inProg(S.sessions), chk = inProg(S.checklist);
+  let done = 0, total = 0;
+  sess.forEach(s => s.checklist.forEach(c => { total++; if (c.done) done++; }));
+  chk.forEach(c => { total++; if (c.done) done++; });
+  return total ? Math.round(done/total*100) : 0;
+}
+function daysTo(d){ if(!d) return null; return Math.round((new Date(d) - new Date(today()))/86400000); }
+function duePill(d){
+  const n = daysTo(d);
+  if (n === null) return `<span class="pill p-mute">—</span>`;
+  if (n < 0) return `<span class="pill p-bad">${-n}d overdue</span>`;
+  if (n === 0) return `<span class="pill p-bad">today</span>`;
+  if (n <= 7) return `<span class="pill p-warn">${n}d</span>`;
+  return `<span class="pill p-mute">${n}d</span>`;
+}
+function seatPill(s){ return s === "confirmed" ? `<span class="pill p-ok">confirmed</span>` : s === "waitlist" ? `<span class="pill p-warn">waitlist</span>` : `<span class="pill p-mute">invited</span>`; }
+function vendorPill(s){ return { pending:`<span class="pill p-warn">pending</span>`, delivered:`<span class="pill p-ok">delivered</span>`, invoiced:`<span class="pill p-warn">invoiced</span>`, paid:`<span class="pill p-ok">paid</span>` }[s] || s; }
+function nextSession(){ const p = P(); const t = today(); return inProg(S.sessions).filter(s => s.date >= t).sort((a,b)=>a.date.localeCompare(b.date))[0]; }
+function openItems(){
+  const out = [];
+  inProg(S.checklist).filter(c=>!c.done).forEach(c=>out.push({kind:"Checklist",what:c.label,owner:c.owner,due:c.due}));
+  inProg(S.sessions).forEach(s=>s.checklist.filter(c=>!c.done).forEach(c=>out.push({kind:"Session · "+s.title,what:c.label,owner:c.owner,due:c.due})));
+  inProg(S.vendors).filter(v=>v.status!=="paid").forEach(v=>out.push({kind:"Vendor · "+v.name,what:v.deliverable,owner:v.owner,due:v.due}));
+  return out.sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
+}
+function statusParagraph(){
+  const p = P(), r = readiness(), ns = nextSession(), items = openItems();
+  const seats = inProg(S.participants).filter(x=>x.seat==="confirmed").length;
+  const overdue = items.filter(i => daysTo(i.due) < 0).length;
+  const due7 = items.filter(i => { const n = daysTo(i.due); return n >= 0 && n <= 7; }).length;
+  const lines = [];
+  lines.push(`**${p.name}** is at **${r}% readiness**, with ${seats}/${p.seats} seats confirmed.`);
+  if (ns) lines.push(`Next session: **${ns.title}** (${ns.format}) on ${ns.date} — ${daysTo(ns.date)} days out.`);
+  else lines.push(`No further sessions are scheduled.`);
+  lines.push(`**${items.length} open items**: ${overdue} overdue, ${due7} due within 7 days.`);
+  const byOwner = {};
+  items.forEach(i => { byOwner[i.owner||"Unassigned"] = (byOwner[i.owner||"Unassigned"]||0)+1; });
+  const top = Object.entries(byOwner).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  if (top.length) lines.push(`Heaviest owners: ${top.map(([o,n])=>`${o} (${n})`).join(", ")}.`);
+  if (overdue) lines.push(`Overdue items need a decision today, not a reminder tomorrow.`);
+  return lines.join("\n");
+}
+
+/* --------------------------------------------------------------- render */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s??"").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = (n) => n ? "$" + Number(n).toLocaleString() : "—";
+
+function render(){
+  const p = P();
+  $("#progSel").innerHTML = S.programmes.map(x => `<option value="${x.id}" ${x.id===S.active?"selected":""}>${esc(x.name)}</option>`).join("");
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view));
+  const v = S.view;
+  $("#main").innerHTML =
+    v === "dash"    ? dash(p) :
+    v === "people"  ? people(p) :
+    v === "sessions" ? sessions(p) :
+    v === "vendors"  ? vendors(p) :
+    v === "check"    ? check(p) : data(p);
+}
+
+function dash(p){
+  const r = readiness(), items = openItems(), people = inProg(S.participants), seats = people.filter(x=>x.seat==="confirmed").length;
+  const overdue = items.filter(i => daysTo(i.due) < 0).length;
+  const cls = r >= 85 ? "" : r >= 60 ? "warn" : "bad";
+  const spend = inProg(S.vendors).reduce((s,v)=>s+(+v.amount||0),0);
+  const unpaid = inProg(S.vendors).filter(v=>v.status==="invoiced");
+  return `
+  <h1>${esc(p.name)}</h1>
+  <p class="sub">${esc(p.type)} · ${esc(p.start)} → ${esc(p.end)} · ${p.modules.length} modules</p>
+
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="card stat"><span class="n">${r}%</span><span class="l">readiness</span><div class="bar"><i class="${cls}" style="width:${r}%"></i></div></div>
+    <div class="card stat"><span class="n">${seats}/${p.seats}</span><span class="l">seats confirmed</span></div>
+    <div class="card stat"><span class="n" style="color:${overdue?"var(--bad)":"inherit"}">${overdue}</span><span class="l">overdue items</span></div>
+    <div class="card stat"><span class="n">${money(spend)}</span><span class="l">committed vendor spend</span></div>
+  </div>
+
+  <div class="grid g2">
+    <div>
+      <div class="card">
+        <h2>Status summary — copy this into your update</h2>
+        <div class="status" id="statusBox">${markdownish(statusParagraph())}</div>
+        <div style="margin-top:12px"><button class="primary" data-act="copyStatus">Copy summary</button> <span class="tiny muted" id="copyMsg"></span></div>
+      </div>
+      <div class="card">
+        <h2>Open items</h2>
+        ${items.length ? `<table><thead><tr><th>Type</th><th>Item</th><th>Owner</th><th>Due</th></tr></thead><tbody>
+        ${items.map(i=>`<tr><td class="muted tiny">${esc(i.kind)}</td><td>${esc(i.what)}</td><td>${esc(i.owner||"—")}</td><td>${duePill(i.due)}</td></tr>`).join("")}
+        </tbody></table>` : `<div class="empty">Nothing open. Enjoy it.</div>`}
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Attention needed</h2>
+        ${overdue ? `<div class="warnbox"><b>${overdue} item${overdue>1?"s":""} overdue.</b> ${items.filter(i=>daysTo(i.due)<0).map(i=>esc(i.what)).join("; ")}</div>` : `<div class="empty">Nothing overdue.</div>`}
+      </div>
+      <div class="card">
+        <h2>Programme</h2>
+        <table><tbody>
+          <tr><td class="muted">Type</td><td>${esc(p.type)}</td></tr>
+          <tr><td class="muted">Runs</td><td>${esc(p.start)} → ${esc(p.end)}</td></tr>
+          <tr><td class="muted">Seats</td><td>${p.seats}</td></tr>
+          <tr><td class="muted">Modules</td><td>${esc(p.modules.join(", "))}</td></tr>
+          <tr><td class="muted">Sessions</td><td>${inProg(S.sessions).length}</td></tr>
+          <tr><td class="muted">Participants</td><td>${inProg(S.participants).length}</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card">
+        <h2>Vendors awaiting payment</h2>
+        ${unpaid.length ? `<table><tbody>${unpaid.map(v=>`<tr><td>${esc(v.name)}</td><td class="num">${money(v.amount)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Nothing outstanding.</div>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function markdownish(s){
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+}
+
+function people(p){
+  const rows = inProg(S.participants);
+  return `
+  <h1>Participants</h1>
+  <p class="sub">${rows.length} people on ${esc(p.name)}. Module progress counts completed modules out of ${p.modules.length}.</p>
+  <div class="card">
+    <div class="addrow">
+      <input class="grow" id="np_name" placeholder="Name">
+      <input id="np_org" placeholder="Organisation">
+      <input id="np_role" placeholder="Role">
+      <select id="np_seat"><option value="confirmed">confirmed</option><option value="invited">invited</option><option value="waitlist">waitlist</option></select>
+      <button class="primary" data-act="addPerson">Add participant</button>
+    </div>
+    ${rows.length ? `<table><thead><tr><th>Name</th><th>Organisation</th><th>Role</th><th>Seat</th><th>Progress</th><th>Logistics</th><th></th></tr></thead><tbody>
+    ${rows.map(x=>`<tr>
+      <td><a class="who" href="#" data-act="editPerson" data-id="${x.id}">${esc(x.name)}</a></td>
+      <td>${esc(x.org)}</td><td>${esc(x.role)}</td>
+      <td>${seatPill(x.seat)}</td>
+      <td class="num">${x.modulesDone||0}/${p.modules.length}</td>
+      <td class="muted tiny">${esc(x.logistics||"—")}</td>
+      <td class="row-actions"><button class="ghost" data-act="editPerson" data-id="${x.id}">edit</button><button class="ghost" data-act="delPerson" data-id="${x.id}">del</button></td>
+    </tr>`).join("")}</tbody></table>` : `<div class="empty">No participants yet.</div>`}
+  </div>`;
+}
+
+function sessions(p){
+  const rows = inProg(S.sessions).sort((a,b)=>a.date.localeCompare(b.date));
+  return `
+  <h1>Sessions</h1>
+  <p class="sub">Readiness per session is computed from its checklist — it can't drift from the tasks.</p>
+  <div class="card">
+    <div class="addrow">
+      <input class="grow" id="ns_title" placeholder="Session title">
+      <input id="ns_date" type="date" value="${addDays(14)}">
+      <input id="ns_format" placeholder="Format (Keynote, Workshop…)">
+      <input id="ns_speakers" placeholder="Speakers">
+      <button class="primary" data-act="addSession">Add session</button>
+    </div>
+    ${rows.length ? rows.map(s=>{
+      const done = s.checklist.filter(c=>c.done).length, tot = s.checklist.length;
+      const pct = tot ? Math.round(done/tot*100) : 0;
+      return `<div style="margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--rule)">
+        <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:baseline">
+          <div><b>${esc(s.title)}</b> <span class="muted tiny">· ${esc(s.format||"")} · ${esc(s.speakers||"no speaker yet")}</span></div>
+          <div style="display:flex;gap:10px;align-items:center">${duePill(s.date)}<span class="pill ${pct>=80?"p-ok":pct>=40?"p-warn":"p-bad"}">${pct}% ready</span>
+          <button class="ghost" data-act="delSession" data-id="${s.id}">del</button></div>
+        </div>
+        <div class="bar" style="max-width:340px;margin:9px 0 12px"><i class="${pct>=80?"":pct>=40?"warn":"bad"}" style="width:${pct}%"></i></div>
+        <table><thead><tr><th></th><th>Task</th><th>Owner</th><th>Due</th></tr></thead><tbody>
+        ${s.checklist.map(c=>`<tr>
+          <td><input type="checkbox" data-act="toggleTask" data-sid="${s.id}" data-cid="${c.id}" ${c.done?"checked":""}></td>
+          <td class="${c.done?"muted":""}">${c.done?`<del>${esc(c.label)}</del>`:esc(c.label)}</td>
+          <td>${esc(c.owner||"—")}</td><td>${duePill(c.due)}</td></tr>`).join("")}
+        </tbody></table>
+      </div>`; }).join("") : `<div class="empty">No sessions yet.</div>`}
+  </div>`;
+}
+
+function vendors(p){
+  const rows = inProg(S.vendors);
+  const committed = rows.reduce((s,v)=>s+(+v.amount||0),0);
+  const invoiced = rows.filter(v=>v.status==="invoiced").reduce((s,v)=>s+(+v.amount||0),0);
+  return `
+  <h1>Vendors</h1>
+  <p class="sub">${rows.length} vendors · ${money(committed)} committed · ${money(invoiced)} invoiced and unpaid</p>
+  <div class="card">
+    <div class="addrow">
+      <input class="grow" id="nv_name" placeholder="Vendor">
+      <input id="nv_deliverable" placeholder="Deliverable">
+      <input id="nv_owner" placeholder="Owner">
+      <input id="nv_due" type="date" value="${addDays(21)}">
+      <input id="nv_amount" type="number" placeholder="Amount" style="min-width:100px">
+      <select id="nv_status"><option value="pending">pending</option><option value="delivered">delivered</option><option value="invoiced">invoiced</option><option value="paid">paid</option></select>
+      <button class="primary" data-act="addVendor">Add vendor</button>
+    </div>
+    ${rows.length ? `<table><thead><tr><th>Vendor</th><th>Deliverable</th><th>Owner</th><th>Due</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+    ${rows.map(v=>`<tr>
+      <td><b>${esc(v.name)}</b></td><td>${esc(v.deliverable)}</td><td>${esc(v.owner||"—")}</td>
+      <td>${duePill(v.due)}</td><td>${vendorPill(v.status)}</td><td class="num">${money(v.amount)}</td>
+      <td class="row-actions"><button class="ghost" data-act="delVendor" data-id="${v.id}">del</button></td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">No vendors yet.</div>`}
+  </div>`;
+}
+
+function check(p){
+  const rows = inProg(S.checklist).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
+  const done = rows.filter(r=>r.done).length;
+  return `
+  <h1>Programme checklist</h1>
+  <p class="sub">${done}/${rows.length} done. Every row has an owner — "the team" is not an owner.</p>
+  <div class="card">
+    <div class="addrow">
+      <input class="grow" id="nc_label" placeholder="Task">
+      <input id="nc_owner" placeholder="Owner">
+      <input id="nc_due" type="date" value="${addDays(14)}">
+      <button class="primary" data-act="addCheck">Add task</button>
+    </div>
+    ${rows.length ? `<table><thead><tr><th></th><th>Task</th><th>Owner</th><th>Due</th><th></th></tr></thead><tbody>
+    ${rows.map(c=>`<tr>
+      <td><input type="checkbox" data-act="toggleCheck" data-id="${c.id}" ${c.done?"checked":""}></td>
+      <td class="${c.done?"muted":""}">${c.done?`<del>${esc(c.label)}</del>`:esc(c.label)}</td>
+      <td>${esc(c.owner||"—")}</td><td>${duePill(c.due)}</td>
+      <td class="row-actions"><button class="ghost" data-act="delCheck" data-id="${c.id}">del</button></td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Nothing on the list.</div>`}
+  </div>`;
+}
+
+function data(p){
+  return `
+  <h1>Data</h1>
+  <p class="sub">Everything lives in this browser. Export a copy before you clear anything.</p>
+  <div class="card">
+    <h2>Export</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="primary" data-act="expJSON">Download JSON</button>
+      <button class="primary" data-act="expCSV">Download CSV (all tables)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Import</h2>
+    <input type="file" id="impFile" accept="application/json" style="font-size:13.5px">
+  </div>
+  <div class="card">
+    <h2>Programmes</h2>
+    <div class="addrow">
+      <input class="grow" id="npr_name" placeholder="Programme name">
+      <input id="npr_type" placeholder="Type" value="Cohort">
+      <input id="npr_start" type="date" value="${today()}">
+      <input id="npr_end" type="date" value="${addDays(30)}">
+      <input id="npr_seats" type="number" placeholder="Seats" value="20" style="min-width:80px">
+      <button class="primary" data-act="addProg">Add programme</button>
+    </div>
+    <table><thead><tr><th>Name</th><th>Type</th><th>Runs</th><th class="num">Seats</th><th></th></tr></thead><tbody>
+    ${S.programmes.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.type)}</td><td class="tiny">${esc(x.start)} → ${esc(x.end)}</td><td class="num">${x.seats}</td>
+      <td class="row-actions"><button class="ghost" data-act="delProg" data-id="${x.id}">del</button></td></tr>`).join("")}
+    </tbody></table>
+  </div>
+  <div class="card">
+    <h2>Danger zone</h2>
+    <button class="ghost" data-act="reset">Reset to the demo programme</button>
+    <span class="tiny muted"> — clears everything in this browser.</span>
+  </div>`;
+}
+
+/* --------------------------------------------------------------- events */
+document.addEventListener("click", (e) => {
+  const nav = e.target.closest("nav button");
+  if (nav) { S.view = nav.dataset.v; save(); render(); return; }
+
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  const p = P();
+
+  if (act === "addPerson") {
+    const name = $("#np_name").value.trim(); if (!name) return;
+    S.participants.push({ id:uid(), programmeId:p.id, name, org:$("#np_org").value.trim(), role:$("#np_role").value.trim(),
+      seat:$("#np_seat").value, modulesDone:0, logistics:"", notes:"" });
+  }
+  if (act === "delPerson")  S.participants = S.participants.filter(x=>x.id!==id);
+  if (act === "editPerson") {
+    const x = S.participants.find(y=>y.id===id); if (!x) return;
+    const n = prompt("Name", x.name); if (n===null) return;
+    const o = prompt("Organisation", x.org); if (o===null) return;
+    const r = prompt("Role", x.role); if (r===null) return;
+    const s = prompt("Seat (confirmed / invited / waitlist)", x.seat); if (s===null) return;
+    const l = prompt("Logistics notes", x.logistics); if (l===null) return;
+    x.name=n; x.org=o; x.role=r; x.seat=s; x.logistics=l;
+  }
+  if (act === "addSession") {
+    const t = $("#ns_title").value.trim(); if (!t) return;
+    S.sessions.push({ id:uid(), programmeId:p.id, title:t, date:$("#ns_date").value, format:$("#ns_format").value.trim(),
+      speakers:$("#ns_speakers").value.trim(), capacity:p.seats,
+      checklist:[{id:uid(),label:"Venue confirmed",done:false,owner:"Ops",due:$("#ns_date").value},
+                 {id:uid(),label:"Slides received",done:false,owner:"Speakers",due:$("#ns_date").value},
+                 {id:uid(),label:"Pre-read sent",done:false,owner:"Ops",due:$("#ns_date").value}] });
+  }
+  if (act === "delSession") S.sessions = S.sessions.filter(x=>x.id!==id);
+  if (act === "toggleTask") {
+    const s = S.sessions.find(x=>x.id===b.dataset.sid); const c = s && s.checklist.find(c=>c.id===b.dataset.cid);
+    if (c) c.done = !c.done;
+  }
+  if (act === "addVendor") {
+    const n = $("#nv_name").value.trim(); if (!n) return;
+    S.vendors.push({ id:uid(), programmeId:p.id, name:n, deliverable:$("#nv_deliverable").value.trim(), owner:$("#nv_owner").value.trim(),
+      due:$("#nv_due").value, status:$("#nv_status").value, amount:+$("#nv_amount").value||0 });
+  }
+  if (act === "delVendor") S.vendors = S.vendors.filter(x=>x.id!==id);
+  if (act === "addCheck") {
+    const l = $("#nc_label").value.trim(); if (!l) return;
+    S.checklist.push({ id:uid(), programmeId:p.id, label:l, owner:$("#nc_owner").value.trim(), due:$("#nc_due").value, done:false });
+  }
+  if (act === "toggleCheck") { const c = S.checklist.find(x=>x.id===id); if (c) c.done = !c.done; }
+  if (act === "delCheck") S.checklist = S.checklist.filter(x=>x.id!==id);
+  if (act === "addProg") {
+    const n = $("#npr_name").value.trim(); if (!n) return;
+    const np = { id:uid(), name:n, type:$("#npr_type").value.trim(), start:$("#npr_start").value, end:$("#npr_end").value,
+      seats:+$("#npr_seats").value||20, modules:["Module 1","Module 2","Module 3"] };
+    S.programmes.push(np); S.active = np.id;
+  }
+  if (act === "delProg") {
+    if (S.programmes.length <= 1) { alert("Keep at least one programme."); return; }
+    const pid = id;
+    S.programmes = S.programmes.filter(x=>x.id!==pid);
+    S.participants = S.participants.filter(x=>x.programmeId!==pid);
+    S.sessions = S.sessions.filter(x=>x.programmeId!==pid);
+    S.vendors = S.vendors.filter(x=>x.programmeId!==pid);
+    S.checklist = S.checklist.filter(x=>x.programmeId!==pid);
+    if (S.active === pid) S.active = S.programmes[0].id;
+  }
+  if (act === "reset") { if (confirm("Clear everything in this browser and reload the demo programme?")) { localStorage.removeItem(KEY); S = seed(); } }
+  if (act === "expJSON") download(`program-ops-${P().name.replace(/\W+/g,"-").toLowerCase()}.json`, JSON.stringify(S, null, 2), "application/json");
+  if (act === "expCSV") download(`program-ops-${P().name.replace(/\W+/g,"-").toLowerCase()}.csv`, toCSV(S), "text/csv");
+  if (act === "copyStatus") {
+    const txt = statusParagraph().replace(/\*\*/g,"");
+    navigator.clipboard.writeText(txt).then(()=>{ const m=$("#copyMsg"); m.textContent="copied"; setTimeout(()=>m.textContent="",1800); });
+  }
+  save(); render();
+});
+
+document.addEventListener("change", (e) => {
+  if (e.target.id === "progSel") { S.active = e.target.value; save(); render(); }
+  if (e.target.id === "impFile" && e.target.files[0]) {
+    const fr = new FileReader();
+    fr.onload = () => { try { S = JSON.parse(fr.result); save(); render(); } catch(err){ alert("That file didn't parse."); } };
+    fr.readAsText(e.target.files[0]);
+  }
+});
+
+function toCSV(s){
+  const q = (v) => `"${String(v??"").replace(/"/g,'""')}"`;
+  const L = [];
+  L.push("TABLE,FIELD,VALUE");
+  s.programmes.forEach(p=>{ L.push(`programme,id,${q(p.id)}`); L.push(`programme,name,${q(p.name)}`); L.push(`programme,type,${q(p.type)}`);
+    L.push(`programme,start,${q(p.start)}`); L.push(`programme,end,${q(p.end)}`); L.push(`programme,seats,${q(p.seats)}`); });
+  s.participants.forEach(x=>{ L.push(`participant,programme,${q(s.programmes.find(p=>p.id===x.programmeId)?.name)}`); L.push(`participant,name,${q(x.name)}`);
+    L.push(`participant,org,${q(x.org)}`); L.push(`participant,role,${q(x.role)}`); L.push(`participant,seat,${q(x.seat)}`);
+    L.push(`participant,modulesDone,${q(x.modulesDone)}`); L.push(`participant,logistics,${q(x.logistics)}`); });
+  s.sessions.forEach(x=>{ L.push(`session,programme,${q(s.programmes.find(p=>p.id===x.programmeId)?.name)}`); L.push(`session,title,${q(x.title)}`);
+    L.push(`session,date,${q(x.date)}`); L.push(`session,format,${q(x.format)}`); L.push(`session,speakers,${q(x.speakers)}`);
+    x.checklist.forEach(c=>{ L.push(`session_task,session,${q(x.title)}`); L.push(`session_task,task,${q(c.label)}`); L.push(`session_task,owner,${q(c.owner)}`);
+      L.push(`session_task,due,${q(c.due)}`); L.push(`session_task,done,${q(c.done)}`); }); });
+  s.vendors.forEach(x=>{ L.push(`vendor,programme,${q(s.programmes.find(p=>p.id===x.programmeId)?.name)}`); L.push(`vendor,name,${q(x.name)}`);
+    L.push(`vendor,deliverable,${q(x.deliverable)}`); L.push(`vendor,owner,${q(x.owner)}`); L.push(`vendor,due,${q(x.due)}`);
+    L.push(`vendor,status,${q(x.status)}`); L.push(`vendor,amount,${q(x.amount)}`); });
+  s.checklist.forEach(x=>{ L.push(`checklist,programme,${q(s.programmes.find(p=>p.id===x.programmeId)?.name)}`); L.push(`checklist,task,${q(x.label)}`);
+    L.push(`checklist,owner,${q(x.owner)}`); L.push(`checklist,due,${q(x.due)}`); L.push(`checklist,done,${q(x.done)}`); });
+  return L.join("\n");
+}
+function download(name, text, type){
+  const b = new Blob([text], {type}); const u = URL.createObjectURL(b);
+  const a = document.createElement("a"); a.href = u; a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(u), 1000);
+}
+
+render();
+</script>
+</body>
+</html>
